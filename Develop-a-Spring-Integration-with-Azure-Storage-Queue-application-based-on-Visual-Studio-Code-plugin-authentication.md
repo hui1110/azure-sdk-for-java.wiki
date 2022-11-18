@@ -1,6 +1,6 @@
-## Develop a Spring Integration with Azure Storage Queue application based on Visual Studio Code plugin authentication
+## Develop a Spring Integration with Azure Storage Queue application using Visual Studio Code and Azure CLI authentication
 
-This blog describes how to develop a Spring Integration with Azure Storage Queue application using Visual Studio Code plugin authentication.
+This blog describes how to develop a Spring Integration with Azure Storage Queue application using Visual Studio Code and Azure CLI authentication.
 
 ### Introduction
 
@@ -16,7 +16,8 @@ Since its release, Visual Studio Code (VSCode) has achieved tremendous growth in
 
 ### What You Need
 
-- [An Azure subscription](https://azure.microsoft.com/free/)
+- [An Azure subscription](https://azure.microsoft.com/free/).
+- [Azure CLI](https://docs.microsoft.com/cli/azure/install-azure-cli).
 - [Java Development Kit (JDK)](https://www.oracle.com/java/technologies/downloads/#jdk17-windows). In this guide, we shall use JDK 17.
 - [Apache Maven](https://maven.apache.org/), version 3.0 or higher.
 - [Visual Studio Code](https://code.visualstudio.com/Download).
@@ -25,27 +26,14 @@ In VSCode we will need to install the following extensions:
 
 - [Extension Pack for Java](https://marketplace.visualstudio.com/items?itemName=vscjava.vscode-java-pack). Package of extensions adding Java and Maven compatibility.
 - [Spring Boot Extension Pack](https://marketplace.visualstudio.com/items?itemName=Pivotal.vscode-boot-dev-pack). Compatibility with Spring Boot projects.
-- [Azure Account](https://marketplace.visualstudio.com/items?itemName=ms-vscode.azure-account). A common Sign In and Subscription management extension for VS Code.
 
 ### Provision Azure Resources
 
-1. See this [article](https://learn.microsoft.com/en-us/azure/storage/common/storage-account-create?tabs=azure-portal), create a storage account.
+1. See this [article](https://learn.microsoft.com/azure/storage/common/storage-account-create?tabs=azure-portal), create a storage account.
 
-2. [Create a queue](https://learn.microsoft.com/en-us/azure/storage/queues/storage-quickstart-queues-portal#create-a-queue) in the newly created storage account.
+2. [Create a queue](https://learn.microsoft.com/azure/storage/queues/storage-quickstart-queues-portal#create-a-queue) in the newly created storage account.
 
-3. Assigning Roles.
-
-   1. In the Azure portal, go to the **Storage accounts** service.
-
-   2. Select an Azure storage account to use with this application registration.
-
-   3. Click **Access Control (IAM)**.
-
-   4. Click + Add and select **Add role assignment** from the dropdown menu.
-
-   5. Set the Select field to your account name and set Role to **Storage Queue Data Contributor**.
-
-   6. Click Save.
+3. Refer to this [article](https://learn.microsoft.com/azure/role-based-access-control/role-assignments-portal) to assign your Azure AD user, group, or service principal (application) the **Storage Queue Data Contributor** role.
 
 ### Create a Spring Integration with Azure Storage Queue application with Spring Initializr
 
@@ -55,15 +43,15 @@ We can also use Spring Initializr from VSCode, launching the command palette wit
 
 ![img](https://user-images.githubusercontent.com/58474919/202391758-ba303e33-9d25-44d4-8cae-f622548f8154.png)
 
+> NOTE: When we select both `Azure Storage` and `Spring Integration`, the starter `spring-cloud-azure-starter-integration-storage-queue` will be added to the **pom.xml** file.
+
 We extract the zip file generated with `Spring Initializr` and open the folder from Visual Studio Code.
 
 For this guide we will use Maven, Java 17, Spring Boot 2.7.5, Azure Storage, Spring Integration and Spring Web as dependencies.
 
 ### Code the application
 
-> IMPORTANT: To use plugin authentication, an [Azure Account](https://marketplace.visualstudio.com/items?itemName=ms-vscode.azure-account) needs to be installed.
-> 
-> After the extension is installed, use the `CTRL + Shift + P` shortcut to open the command palette. Search for the `Azure: Sign In` command and follow the prompts to authenticate.
+> IMPORTANT: Before starting the following, See this [article](https://learn.microsoft.com/cli/azure/authenticate-azure-cli) Authenticating with Azure CLI.
 
 1. Configure the following properties in `application.yml`:
 
@@ -146,6 +134,7 @@ public class ReceiveService {
 }
 ```
 
+See [storage-queue-integration-sample](https://github.com/Azure-Samples/azure-spring-boot-samples/tree/spring-cloud-azure_v4.4.1/storage/spring-cloud-azure-starter-integration-storage-queue/storage-queue-integration) for more details.
 
 ### Run and verify
 
@@ -170,4 +159,10 @@ In your terminal, run `mvn clean spring-boot:run` to start the application.
 
 ### Conclusion
 
-As we have seen, `DefaultAzureCredential` will use that account for authentication if it has been authenticated with the Visual Studio Code Azure Account Plugin.
+As we have seen, if the `DefaultAzureCredential` account has been authenticated via the Azure CLI az login command, then that account will be used for authentication.
+
+`DefaultAzureCredential` is suitable for most scenarios where the application ends up running in the Azure cloud, it will authenticate through the following mechanisms in order.
+
+![img](https://user-images.githubusercontent.com/58474919/202696357-0fa89091-f0f3-4bec-8834-533a73a2e967.png)
+
+The [ChainedTokenCredential](https://github.com/Azure/azure-sdk-for-java/blob/main/sdk/identity/azure-identity/src/main/java/com/azure/identity/ChainedTokenCredential.java) class provides the ability to chain together multiple credential instances so that they are tried sequentially when authenticating, as described [here](https://github.com/Azure/azure-sdk-for-java/blob/main/sdk/identity/azure-identity/src/main/java/com/azure/identity/DefaultAzureCredentialBuilder.java#L188-L198).
